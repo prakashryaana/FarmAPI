@@ -21,5 +21,6 @@ namespace FarmAPI.Models
         public string DiseaseControlInventoryItemCollectionName { get; set; } = null!;
         public string InputCatalogCollectionName { get; set; } = null!;
         public string FarmNotesCollectionName { get; set; } = null!;
+        public string HarvestCollectionName { get; set; } = null!;
     }
 }
