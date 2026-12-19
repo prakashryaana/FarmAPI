@@ -13,6 +13,9 @@ namespace FarmAPI.Models.Dtos
         [Range(0, double.MaxValue, ErrorMessage = "Yield must be greater than or equal to 0.")]
         public double? Yield { get; set; }
 
+        [Range(0, int.MaxValue, ErrorMessage = "NumberOfBags must be greater than or equal to 0.")]
+        public int? NumberOfBags { get; set; }
+
         public DateTime? HarvestDate { get; set; }
 
         public DateTime? EstimatedHarvestDate { get; set; }

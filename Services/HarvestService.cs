@@ -80,6 +80,7 @@ namespace FarmAPI.Services
                 .Set(x => x.CropId, updatedHarvest.CropId)
                 .Set(x => x.SowingDate, updatedHarvest.SowingDate)
                 .Set(x => x.Yield, updatedHarvest.Yield)
+                .Set(x => x.NumberOfBags, updatedHarvest.NumberOfBags)
                 .Set(x => x.HarvestDate, updatedHarvest.HarvestDate)
                 .Set(x => x.EstimatedHarvestDate, updatedHarvest.EstimatedHarvestDate)
                 .Set(x => x.EstimatedYield, updatedHarvest.EstimatedYield)

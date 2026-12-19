@@ -102,6 +102,7 @@ namespace FarmAPI.Controllers
                 CropId = newHarvestDto.CropId,
                 SowingDate = newHarvestDto.SowingDate,
                 Yield = newHarvestDto.Yield,
+                NumberOfBags = newHarvestDto.NumberOfBags,
                 HarvestDate = newHarvestDto.HarvestDate,
                 EstimatedHarvestDate = newHarvestDto.EstimatedHarvestDate,
                 EstimatedYield = newHarvestDto.EstimatedYield,
@@ -144,6 +145,7 @@ namespace FarmAPI.Controllers
             if (updatedHarvestDto.CropId != null) existingHarvest.CropId = updatedHarvestDto.CropId;
             if (updatedHarvestDto.SowingDate.HasValue) existingHarvest.SowingDate = updatedHarvestDto.SowingDate.Value;
             if (updatedHarvestDto.Yield.HasValue) existingHarvest.Yield = updatedHarvestDto.Yield;
+            if (updatedHarvestDto.NumberOfBags.HasValue) existingHarvest.NumberOfBags = updatedHarvestDto.NumberOfBags;
             if (updatedHarvestDto.HarvestDate.HasValue) existingHarvest.HarvestDate = updatedHarvestDto.HarvestDate;
             if (updatedHarvestDto.EstimatedHarvestDate.HasValue) existingHarvest.EstimatedHarvestDate = updatedHarvestDto.EstimatedHarvestDate;
             if (updatedHarvestDto.EstimatedYield.HasValue) existingHarvest.EstimatedYield = updatedHarvestDto.EstimatedYield;

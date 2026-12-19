@@ -25,6 +25,9 @@ namespace FarmAPI.Models
         [BsonElement("yield")]
         public double? Yield { get; set; }
 
+        [BsonElement("numberOfBags")]
+        public int? NumberOfBags { get; set; }
+
         [BsonElement("harvestDate")]
         public DateTime? HarvestDate { get; set; }
 
