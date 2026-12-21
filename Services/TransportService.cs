@@ -8,10 +8,41 @@ namespace FarmAPI.Services
     public class TransportService
     {
         private readonly IMongoCollection<Transport> _transportCollection;
+        private static int _indexesInitialized;
 
         public TransportService(IDatabaseFactory db, IOptions<FarmGrowDatabaseSettings> settings)
         {
             _transportCollection = db.FarmGrow.GetCollection<Transport>(settings.Value.TransportCollectionName);
+            EnsureIndexes();
+        }
+
+        private void EnsureIndexes()
+        {
+            if (Interlocked.Exchange(ref _indexesInitialized, 1) == 1)
+            {
+                return;
+            }
+
+            try
+            {
+                var batchNumberIndex = new CreateIndexModel<Transport>(
+                    Builders<Transport>.IndexKeys.Ascending(x => x.BatchNumber),
+                    new CreateIndexOptions<Transport>
+                    {
+                        Name = "ux_transport_batchNumber",
+                        Unique = true,
+                        // Only index string values so multiple unreceived transports with batchNumber = null are allowed
+                        PartialFilterExpression = Builders<Transport>.Filter.Type(x => x.BatchNumber, BsonType.String)
+                    });
+
+                _transportCollection.Indexes.CreateOne(batchNumberIndex);
+            }
+            catch (Exception ex)
+            {
+                // Allow retry on next instance if startup DB connection wasn't ready
+                Interlocked.Exchange(ref _indexesInitialized, 0);
+                Console.WriteLine($"[TransportService] Warning: could not ensure batchNumber unique index: {ex.Message}");
+            }
         }
 
         private FilterDefinition<Transport> BuildTransportIdentifierFilter(string transportId)

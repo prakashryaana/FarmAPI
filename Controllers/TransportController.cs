@@ -167,25 +167,56 @@ namespace FarmAPI.Controllers
                 return Conflict($"Transport '{transportId}' has already been received.");
             }
 
-            if (receiveDto.SealVerified && string.IsNullOrWhiteSpace(receiveDto.BatchNumber))
-            {
-                return BadRequest("BatchNumber is required when seal is verified.");
-            }
-
             var received = receiveDto.SealVerified;
             DateTime? receivedAt = received ? (receiveDto.ReceivedAt ?? DateTime.UtcNow) : null;
             var verifiedBy = string.IsNullOrWhiteSpace(receiveDto.VerifiedBy)
                 ? User.GetActor()
                 : receiveDto.VerifiedBy;
 
-            await _transportService.ReceiveAsync(
-                transportId,
-                receiveDto.SealPhotoAtFactory,
-                receiveDto.SealVerified,
-                received,
-                received ? receiveDto.BatchNumber : null,
-                receivedAt,
-                verifiedBy);
+            const int maxAttempts = 5;
+            for (var attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                string? batchNumber = null;
+
+                if (received)
+                {
+                    var candidate = attempt == 1 && !string.IsNullOrWhiteSpace(receiveDto.BatchNumber)
+                        ? receiveDto.BatchNumber.Trim()
+                        : null;
+
+                    if (string.IsNullOrWhiteSpace(candidate) ||
+                        (await _transportService.GetByBatchNumberAsync(candidate)).Count > 0)
+                    {
+                        do
+                        {
+                            var datePart = DateTime.UtcNow.ToString("yyyyMMdd");
+                            var suffix = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+                            candidate = $"BATCH-{datePart}-{suffix}";
+                        }
+                        while ((await _transportService.GetByBatchNumberAsync(candidate)).Count > 0);
+                    }
+
+                    batchNumber = candidate;
+                }
+
+                try
+                {
+                    await _transportService.ReceiveAsync(
+                        transportId,
+                        receiveDto.SealPhotoAtFactory,
+                        receiveDto.SealVerified,
+                        received,
+                        batchNumber,
+                        receivedAt,
+                        verifiedBy);
+                    break;
+                }
+                catch (MongoWriteException ex) when (received && ex.WriteError?.Category == ServerErrorCategory.DuplicateKey && attempt < maxAttempts)
+                {
+                    // Rare concurrent collision on unique batchNumber index — retry with a fresh batch number
+                    continue;
+                }
+            }
 
             var updated = await _transportService.GetByTransportIdAsync(transportId);
             return Ok(updated);
