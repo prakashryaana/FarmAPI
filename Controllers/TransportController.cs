@@ -80,6 +80,18 @@ namespace FarmAPI.Controllers
                 return BadRequest($"Harvest with HarvestId '{newTransportDto.HarvestId}' was not found.");
             }
 
+            if (harvest.NumberOfBags.HasValue)
+            {
+                var existingForHarvest = await _transportService.GetByHarvestIdAsync(newTransportDto.HarvestId);
+                var alreadyDispatched = existingForHarvest.Sum(t => t.NumberOfBags);
+                var remainingBags = Math.Max(0, harvest.NumberOfBags.Value - alreadyDispatched);
+
+                if (newTransportDto.NumberOfBags > remainingBags)
+                {
+                    return BadRequest($"NumberOfBags ({newTransportDto.NumberOfBags}) cannot exceed available harvested bags ({remainingBags} of {harvest.NumberOfBags.Value}).");
+                }
+            }
+
             var factory = await _factoryService.GetByFactoryIdAsync(newTransportDto.FactoryId);
             if (factory is null)
             {
@@ -189,6 +201,28 @@ namespace FarmAPI.Controllers
             if (existingTransport is null)
             {
                 return NotFound();
+            }
+
+            var targetHarvestId = updatedTransportDto.HarvestId ?? existingTransport.HarvestId;
+            var targetBags = updatedTransportDto.NumberOfBags ?? existingTransport.NumberOfBags;
+            var harvest = await _harvestService.GetByHarvestIdAsync(targetHarvestId);
+            if (harvest is null)
+            {
+                return BadRequest($"Harvest with HarvestId '{targetHarvestId}' was not found.");
+            }
+
+            if (harvest.NumberOfBags.HasValue)
+            {
+                var existingForHarvest = await _transportService.GetByHarvestIdAsync(targetHarvestId);
+                var alreadyDispatched = existingForHarvest
+                    .Where(t => t.TransportId != existingTransport.TransportId && t.Id != existingTransport.Id)
+                    .Sum(t => t.NumberOfBags);
+                var remainingBags = Math.Max(0, harvest.NumberOfBags.Value - alreadyDispatched);
+
+                if (targetBags > remainingBags)
+                {
+                    return BadRequest($"NumberOfBags ({targetBags}) cannot exceed available harvested bags ({remainingBags} of {harvest.NumberOfBags.Value}).");
+                }
             }
 
             if (updatedTransportDto.HarvestId != null) existingTransport.HarvestId = updatedTransportDto.HarvestId;
