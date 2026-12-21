@@ -169,8 +169,10 @@ namespace FarmAPI.Controllers
 
             var received = receiveDto.SealVerified;
             DateTime? receivedAt = received ? (receiveDto.ReceivedAt ?? DateTime.UtcNow) : null;
-            var verifiedBy = string.IsNullOrWhiteSpace(receiveDto.VerifiedBy)
-                ? User.GetActor()
+            // Always prefer authenticated UserId from JWT Actor claim over client-supplied value
+            var actorUserId = User.GetActor();
+            var verifiedBy = !string.IsNullOrWhiteSpace(actorUserId)
+                ? actorUserId
                 : receiveDto.VerifiedBy;
 
             const int maxAttempts = 5;
