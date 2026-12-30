@@ -1,4 +1,4 @@
-﻿using FarmAPI.Models;
+using FarmAPI.Models;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -25,6 +25,18 @@ namespace FarmAPI.Services
 
         public async Task<List<Observation>?> GetByCropIdAsync(string cropId) =>
             await _observationCollection.Find(x => x.CropId == cropId).ToListAsync();
+
+        public async Task<List<Observation>> GetByCropIdsAsync(IEnumerable<string> cropIds)
+        {
+            var ids = cropIds.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+            if (ids.Count == 0)
+                return new List<Observation>();
+
+            return await _observationCollection
+                .Find(Builders<Observation>.Filter.In(x => x.CropId, ids))
+                .SortByDescending(x => x.CreatedAt)
+                .ToListAsync();
+        }
 
         public async Task<long> GetTodayNewObservationCountAsync()
         {

@@ -1,4 +1,4 @@
-﻿using FarmAPI.Models;
+using FarmAPI.Models;
 using FarmAPI.Utils;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
@@ -26,6 +26,9 @@ namespace FarmAPI.Services
 
         public async Task<Farm?> GetAsync(string id) =>
             await _farmCollection.Find(x => x.FarmId == id).FirstOrDefaultAsync();
+
+        public async Task<List<Farm>> GetByOwnerIdAsync(string ownerId) =>
+            await _farmCollection.Find(x => x.FarmOwnerId == ownerId).ToListAsync();
 
         public async Task<long> GetDistinctFarmsCountAsync()
         {

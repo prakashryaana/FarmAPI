@@ -72,3 +72,9 @@ Uploads
 # EazyGrow local files
 EazyGrowFiles/
 
+# Local environment & production secrets
+.env
+.env.local
+.env.*.local
+appsettings.Production.json
+

@@ -29,6 +29,9 @@ namespace FarmAPI
             builder.Services.Configure<FileStoreSettings>(
                 builder.Configuration.GetSection("FileStore"));
 
+            builder.Services.Configure<PublicApiSettings>(
+                builder.Configuration.GetSection("PublicApi"));
+
             builder.Services.AddSingleton<IMongoClient>(sp =>
             {
                 var settings = sp.GetRequiredService<IOptions<FarmGrowDatabaseSettings>>().Value;
@@ -162,6 +165,13 @@ namespace FarmAPI
                     Scheme = "bearer",
                     BearerFormat = "JWT"
                 });
+                c.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.ApiKey,
+                    In = ParameterLocation.Header,
+                    Name = "X-API-Key",
+                    Description = "B2B API key required for /api/public/* endpoints"
+                });
                 c.AddSecurityRequirement(new OpenApiSecurityRequirement
                 {
                     { 
@@ -169,6 +179,15 @@ namespace FarmAPI
                         { 
                             Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } 
                         }, Array.Empty<string>() 
+                    }
+                });
+                c.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                    {
+                        new OpenApiSecurityScheme
+                        {
+                            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "ApiKey" }
+                        }, Array.Empty<string>()
                     }
                 });
             });

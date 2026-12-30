@@ -1,4 +1,4 @@
-﻿using FarmAPI.Models;
+using FarmAPI.Models;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -33,6 +33,61 @@ namespace FarmAPI.Services
 
         public async Task<Owner?> GetAsyncByMobile(string mobile) =>
             await _ownerCollection.Find(x => x.ContactNumber.ToLower() == mobile.ToLower()).FirstOrDefaultAsync();
+
+        public async Task<Owner?> GetByFarmerIdOrMobileAsync(string? farmerId, string? mobile)
+        {
+            if (!string.IsNullOrWhiteSpace(farmerId))
+            {
+                var trimmedId = farmerId.Trim();
+                var idFilters = new List<FilterDefinition<Owner>>
+                {
+                    Builders<Owner>.Filter.Eq(x => x.OwnerId, trimmedId),
+                    Builders<Owner>.Filter.Eq(x => x.UserId, trimmedId)
+                };
+
+                if (MongoDB.Bson.ObjectId.TryParse(trimmedId, out _))
+                {
+                    idFilters.Add(Builders<Owner>.Filter.Eq(x => x.Id, trimmedId));
+                }
+
+                var byId = await _ownerCollection.Find(Builders<Owner>.Filter.Or(idFilters)).FirstOrDefaultAsync();
+                if (byId != null)
+                    return byId;
+            }
+
+            if (!string.IsNullOrWhiteSpace(mobile))
+            {
+                var trimmedMobile = mobile.Trim();
+                var digitsOnly = new string(trimmedMobile.Where(char.IsDigit).ToArray());
+
+                var mobileCandidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { trimmedMobile };
+                if (!string.IsNullOrEmpty(digitsOnly))
+                {
+                    mobileCandidates.Add(digitsOnly);
+                    if (digitsOnly.Length == 10)
+                    {
+                        mobileCandidates.Add("+91" + digitsOnly);
+                        mobileCandidates.Add("91" + digitsOnly);
+                    }
+                    else if (digitsOnly.Length == 12 && digitsOnly.StartsWith("91"))
+                    {
+                        var last10 = digitsOnly.Substring(2);
+                        mobileCandidates.Add(last10);
+                        mobileCandidates.Add("+" + digitsOnly);
+                    }
+                }
+
+                var candidateList = mobileCandidates.ToList();
+                var mobileFilter = Builders<Owner>.Filter.Or(
+                    Builders<Owner>.Filter.In(x => x.ContactNumber, candidateList),
+                    Builders<Owner>.Filter.In(x => x.AlternateContactNumber, candidateList)
+                );
+
+                return await _ownerCollection.Find(mobileFilter).FirstOrDefaultAsync();
+            }
+
+            return null;
+        }
 
         public async Task<List<OwnerPartial>> SearchOwnersAsync(string searchTerm)
         {
