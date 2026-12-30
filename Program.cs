@@ -59,6 +59,7 @@ namespace FarmAPI
             builder.Services.AddScoped<HarvestService>();
             builder.Services.AddScoped<FactoryService>();
             builder.Services.AddScoped<TransportService>();
+            builder.Services.AddScoped<ProcessingService>();
 
             builder.Services.AddScoped<UserRepository>();
             builder.Services.AddScoped<JwtService>();

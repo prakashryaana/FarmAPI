@@ -24,5 +24,6 @@ namespace FarmAPI.Models
         public string HarvestCollectionName { get; set; } = null!;
         public string FactoryCollectionName { get; set; } = null!;
         public string TransportCollectionName { get; set; } = null!;
+        public string ProcessingCollectionName { get; set; } = "Processing";
     }
 }
